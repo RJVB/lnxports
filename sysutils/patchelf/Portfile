@@ -5,15 +5,15 @@ PortGroup           github 1.0
 PortGroup           LTO 1.0
 PortGroup           save_configure_cmd 1.0
 
-github.setup        NixOS patchelf 1e279e99b952c765824fa0401abb8dc0d944e4ea
-version             0.19.0
+github.setup        NixOS patchelf 2b4b49d36b62690860414dd127f567be4f1f3208
+version             0.19.3
 epoch               2
 # fetch.type          git
 # worksrcdir          ${name}-git
 # distname            ${name}-git
 
-checksums           rmd160  199885072d2bc432817f69ed5f5249d49ef5a0af \
-                    sha256  80c46760ed33a0290e91d69c9a84ba2b671185c0a0f18ca642968307b285175b
+checksums           rmd160  18a9e8b341b95fa09c818915b153e5d21d50dc3b \
+                    sha256  068ae2c56a56848a915423efe1b9616d9818f5b4881a2719fe0febb35cd4c3ef
 
 name                patchelf
 categories          sysutils
@@ -31,6 +31,8 @@ depends_build       port:autoconf \
                     port:libtool
 
 patch.pre_args      -Np1
+patchfiles-append   patch-PR682.diff
+## also monitor PR673!!
 
 compiler.cxx_standard \
                     2017
@@ -46,3 +48,6 @@ configure.env       LT_SYS_LIBRARY_PATH=${prefix}/lib \
 
 configure.args-append \
                     --enable-dependency-tracking
+
+test.run            yes
+test.target         check
