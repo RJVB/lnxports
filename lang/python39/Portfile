@@ -11,7 +11,7 @@ PortGroup save_configure_cmd 1.0
 name                python39
 
 # Remember to keep py39-tkinter and py39-gdbm's versions sync'd with this
-version             3.9.23
+version             3.9.25
 
 set branch          [join [lrange [split ${version} .] 0 1] .]
 categories          lang
@@ -29,9 +29,9 @@ platforms           linux darwin
 
 distname            Python-${version}
 use_xz              yes
-checksums           md5     a4e4a53cbde60b743d7c2f9aa38c3b8f \
-                    rmd160  2d0e831335f28b838eca5622d44984639ff9e705 \
-                    sha256  61a42919e13d539f7673cf11d1c404380e28e540510860b9d242196e165709c9
+checksums           md5 d56b945105f1ea8dc67df8ec78fd13e6 \
+                    rmd160 20f2a519486ee697e76ca3aca14da4c29a6bd1b8 \
+                    sha256 00e07d7c0f2f0cc002432d1ee84d2a40dae404a99303e3f97701c10966c91834
 
 patchfiles          patch-setup.py.diff \
                     patch-Lib-cgi.py.diff \
@@ -49,11 +49,14 @@ if {${os.platform} eq "darwin" && ${os.major} <= 10} {
                        patch-threadid-older-systems.diff
 }
 
-depends_build       path:bin/pkg-config:pkgconfig \
+depends_build       path:bin/pkg-config:pkgconfig
+platform linux {
+    depends_build-append \
                     port:ncurses-dev \
                     port:gettext-dev \
                     port:ncurses-dev \
                     port:patchelf
+}
 
 depends_lib         port:bzip2 \
                     port:expat \
@@ -61,6 +64,7 @@ depends_lib         port:bzip2 \
                     port:libedit \
                     port:libffi \
                     port:ncurses \
+                    path:lib/libssl.dylib:openssl \
                     port:sqlite3 \
                     port:xz \
                     port:zlib \
@@ -315,7 +319,7 @@ variant readline description {Use readline instead of libedit} {
 }
 default_variants            +readline
 
-variant optimizations description {enable expensive, stable optimizations (including PGO)} {
+variant optimizations description {enable expensive, stable optimisations (including PGO)} {
     configure.args-append   --enable-optimizations
 }
 
@@ -341,7 +345,7 @@ configure.save_configure_cmd "install log"
 
 post-activate {
     if {![file exists "${framewdir}/lib/python${branch}/site-packages/__Previous_Pythons__.pth"]} {
-        set pthname "${framewdir}/lib/python${branch}/site-packages/__Previous_Pythons__.pth"
+        set pthname "${framewdir}/lib/python${branch}/site-packages/__Previous_Pythons__.pth.example"
         if {![catch {set fp [open ${pthname} "w"]}]} {
             set minor [expr [lindex [split ${branch} .] 1] -1]
             set curdir [pwd]
@@ -357,7 +361,9 @@ post-activate {
             }
             close ${fp}
         }
-        notes-append "A file ${pthname} has been created that tells python${branch} where to find packages installed for older 3.x versions."
+        notes-append \
+"A file ${pthname} has been created that tells python${branch} where to find packages installed for older 3.x versions.
+Remove the .example extension if you want to use it."
     }
 }
 
