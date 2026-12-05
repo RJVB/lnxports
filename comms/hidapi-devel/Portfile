@@ -2,50 +2,55 @@
 
 PortSystem          1.0
 PortGroup           github 1.0
-PortGroup           conflicts_build 1.0
+PortGroup           LTO 1.0
+PortGroup           save_configure_cmd 1.0
 
-github.setup        signal11 hidapi a6a622ffb680c55da0de787ff93b80280498330f
+github.setup        libusb hidapi 2df47a9c5eb9e8d2ebd39aa2db9a64591eb2fff3
+version             0.16.0.11
 name                hidapi-devel
-conflicts           hidapi
-set portversion     20160920
-version             0.8.0-${portversion}
+# fetch.type          git
+# distname            hidapi-git
+github.tarball_from archive
 categories          comms
-platforms           darwin
-maintainers         {raimue @raimue} \
-                    openmaintainer
+maintainers         nomaintainer
 license             {GPL-3 BSD Permissive}
+platforms           darwin linux
 
 description         library for interacting with HID-class devices
 long_description \
     HIDAPI is a multi-platform library which allows an application to \
     interface with USB and Bluetooth HID-Class devices.
 
-checksums           rmd160  aa84a33aa09fb4b82f59e2e40d58c80ac37a5bfc \
-                    sha256  32ea444bdd6c6a8a940bfa3287a2dc8c291a141fdc78cd638b37b546b44d95be
+checksums           rmd160  65f582840976ea10b4eb416b989ab28f7166b64f \
+                    sha256  12a9163e11e9349447cfd31fa6222dbcf86c16dfa529e1db47e383c5bc39e520
+#                     size    464527
 
+use_autoreconf yes
 pre-configure {
     use_autoreconf [expr ![file exists ${worksrcpath}/config.log]]
 }
 
 build.post_args-append V=1 VERBOSE=1
 
-variant testgui description {Install GUI to test HIDAPI} {
-#     depends_lib-append      port:fox
-    conflicts_build-append  tiff-dev
+variant testgui description {Install GUI to test HIDAPI} {}
+if {[variant_isset testgui]} {
+    depends_lib-append      port:fox
     configure.args-append   --enable-testgui
-    configure.env-append \
-                    LIBS="-L${prefix}/lib -liconv -ltiff"
+    platform linux {
+        configure.env-append \
+                    "LIBS=-liconv -ltiff"
+    }
     patchfiles-append       patch-appbundle.diff
 
-#     post-destroot {
-#         set destapp ${destroot}${applications_dir}/HIDAPI-TestGUI.app
-#         copy ${worksrcpath}/testgui/TestGUI.app ${destapp}
-#         ln -s ${prefix}/bin/hidapi-testgui ${destapp}/Contents/MacOS/
-#     }
-}
-
-if {![variant_isset testgui]} {
+    platform darwin {
+        post-destroot {
+            set destapp ${destroot}${applications_dir}/HIDAPI-TestGUI.app
+            copy ${worksrcpath}/testgui/TestGUI.app ${destapp}
+            ln -s ${prefix}/bin/hidapi-testgui ${destapp}/Contents/MacOS/
+        }
+    }
+} elseif {${os.platform} eq "linux"} {
     # something is messed up with libiconv linking-in on Linux
     configure.env-append \
-                    LIBS="-L${prefix}/lib -liconv"
+                    "LIBS=-liconv"
 }
