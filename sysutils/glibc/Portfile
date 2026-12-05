@@ -18,7 +18,7 @@ version         ${baseversion}.${urev}
 description     The GNU C library
 long_description \
                 The GNU C library. Corresponds to the following Ubuntu packages: \
-                libc-bin libc6 and their -dev packages. This is the version used on Ubuntu \"Noble\". \
+                libc-bin libc6 and their -dev packages. This is the version used on Ubuntu `Noble`. \
                 This port is EXPERIMENTAL and dangerous and installs only when you confirm having \
                 read this by setting one of the two variants.
 
