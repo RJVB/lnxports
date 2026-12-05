@@ -7,18 +7,18 @@ PortGroup       save_configure_cmd 1.0
 PortGroup       locale_select 1.0
 
 name            glibc
-set baseversion 2.29
-set urev        3
+set baseversion 2.39
+set urev        8.12
 set opt_libc    /opt/glibc
 set thePrefixVersioned \
                 ${opt_libc}/${baseversion}
 set branch      [lindex [split ${baseversion} .] 0]
 set thePrefix   ${opt_libc}/${branch}
-version         ${baseversion}.${urev} ; revision 4
+version         ${baseversion}.${urev}
 description     The GNU C library
 long_description \
                 The GNU C library. Corresponds to the following Ubuntu packages: \
-                libc-bin libc6 and their -dev packages. \
+                libc-bin libc6 and their -dev packages. This is the version used on Ubuntu \"Noble\". \
                 This port is EXPERIMENTAL and dangerous and installs only when you confirm having \
                 read this by setting one of the two variants.
 
@@ -50,7 +50,7 @@ if { ! [variant_isset opt_libc] } {
                 --prefix=${prefix} \
                 --prefix=${thePrefix}
     langselect_prefix \
-        ${thePrefix}
+                ${thePrefix}
 }
 
 homepage        https://launchpad.net/ubuntu/+source/${name}
@@ -60,86 +60,121 @@ platforms       linux
 master_sites    https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/${baseversion}-0ubuntu${urev}/
 use_xz          yes
 distname        ${name}_${baseversion}.orig
-checksums       rmd160  7255de9fe091cc825d73854f2c3ddd598c63abe2 \
-                sha256  9e383319f5cdb1a9d58a45ea44836c23859b8d580d5748cd93bca35a01ad0669
+checksums           rmd160  fc52b5bb2dda591130744ec752d69d16e6e80c69 \
+                    sha256  f77bd47cf8170c57365ae7bf86696c118adb3b120d3259c64c502d3dc1e2d926
+#                     size    18520988
 worksrcdir      ${name}-${baseversion}
 
 # Ubuntu's patches:
 patch.pre_args  -Np1
     #kfreebsd/local-fbtl.diff 
 patchfiles-append \
-    git-updates.diff \
-    locale/check-unknown-symbols.diff \
-    locale/locale-print-LANGUAGE.diff \
-    locale/LC_IDENTIFICATION-optional-fields.diff \
-    localedata/sort-UTF8-first.diff \
-    localedata/supported.diff \
-    localedata/locale-eu_FR.diff \
-    localedata/locale-ku_TR.diff \
-    localedata/fo_FO-date_fmt.diff \
-    localedata/locales-fr.diff \
-    localedata/locale-en_DK.diff \
-    localedata/locale-zh_TW.diff \
-    localedata/tailor-iso14651_t1.diff \
-    localedata/submitted-bz9725-locale-sv_SE.diff \
-    localedata/locale-C.diff \
-    localedata/submitted-en_AU-date_fmt.diff \
-    localedata/submitted-es_MX-decimal_point.diff \
-    i386/local-biarch.diff \
-    i386/unsubmitted-quiet-ldconfig.diff \
-    kfreebsd/submitted-waitid.diff \
-    kfreebsd/submitted-auxv.diff \
-    kfreebsd/local-config_h_in.patch \
-    kfreebsd/local-grantpt.diff \
-    kfreebsd/local-sysdeps.diff \
-    kfreebsd/local-fbtl-depends.diff \
-    kfreebsd/local-scripts.diff \
-    kfreebsd/local-getaddrinfo-freebsd-kernel.diff \
-    kfreebsd/local-no-execfn.diff \
-    all/local-alias-et_EE.diff \
-    all/local-remove-manual.diff \
-    all/local-ru_RU.diff \
-    all/local-ldd.diff \
-    all/local-nis-shadow.diff \
-    all/submitted-po-fr-fixes.diff \
-    any/local-rtlddir-cross.diff \
-    any/local-asserth-decls.diff \
-    any/local-bindresvport_blacklist.diff \
-    any/local-fhs-linux-paths.diff \
-    any/local-fhs-nscd.diff \
-    any/local-ld-multiarch.diff \
-    any/local-ldso-disable-hwcap.diff \
-    any/local-ldconfig.diff \
-    any/local-nss-upgrade.diff \
-    any/local-stubs_h.diff \
-    any/local-tcsetaddr.diff \
-    any/local-nss-overflow.diff \
-    any/submitted-missing-etc-hosts.diff \
-    any/submitted-bits-fcntl_h-at.diff \
-    any/submitted-nptl-invalid-td.patch \
-    any/local-ldconfig-multiarch.diff \
-    any/local-disable-libnss-db.diff \
-    any/local-revert-bz13979.diff \
-    any/local-tst-eintr1-eagain.diff \
-    any/unsubmitted-ldso-machine-mismatch.diff \
-    any/unsubmitted-dlopen-static-crash.diff \
-    any/local-ldconfig-ignore-ld.so.diff \
-    any/local-libpic.diff \
-    any/local-bootstrap-headers.diff \
-    any/submitted-resolv-unaligned.diff \
-    any/local-cudacc-float128.diff \
-    any/git-libio-stdout-putc.diff \
-    ubuntu/local-altlocaledir.diff \
-    ubuntu/local-disable-ld_audit.diff \
-    ubuntu/local-disable-nscd-netgroup-caching.diff \
-    ubuntu/submitted-no-sprintf-pre-truncate.diff \
-    ubuntu/localedata/ckb_IQ-new_locale.diff \
-    ubuntu/localedata/en_IE-am_pm.diff \
-    ubuntu/localedata/eo_US.diff \
-    ubuntu/localedata/es_DO-am_pm.diff \
-    ubuntu/localedata/lv_LV-currency.diff \
-    ubuntu/localedata/sd_PK.diff \
-    ubuntu/localedata/ug_CN@latin.diff
+    ${version}/git-updates.diff \
+    ${version}/locale/check-unknown-symbols.diff \
+    ${version}/locale/locale-print-LANGUAGE.diff \
+    ${version}/locale/LC_IDENTIFICATION-optional-fields.diff \
+    ${version}/localedata/sort-UTF8-first.diff \
+    ${version}/localedata/supported.diff \
+    ${version}/localedata/locale-eu_FR.diff \
+    ${version}/localedata/locale-ku_TR.diff \
+    ${version}/localedata/fo_FO-date_fmt.diff \
+    ${version}/localedata/locales-fr.diff \
+    ${version}/localedata/locale-en_DK.diff \
+    ${version}/localedata/locale-zh_TW.diff \
+    ${version}/localedata/tailor-iso14651_t1.diff \
+    ${version}/localedata/submitted-es_MX-decimal_point.diff \
+    ${version}/alpha/local-gcc4.1.diff \
+    ${version}/alpha/submitted-dl-support.diff \
+    ${version}/alpha/submitted-fts64.diff \
+    ${version}/alpha/submitted-makecontext.diff \
+    ${version}/arm/local-sigaction.diff \
+    ${version}/arm/local-vfp-sysdeps.diff \
+    ${version}/arm/unsubmitted-ldso-multilib.diff \
+    ${version}/arm/local-arm-futex.diff \
+    ${version}/hppa/local-inlining.diff \
+    ${version}/i386/local-biarch.diff \
+    ${version}/i386/unsubmitted-quiet-ldconfig.diff \
+    ${version}/i386/local-setcontext-revert-eax-ecx-edx.patch \
+    ${version}/m68k/local-dwarf2-buildfix.diff \
+    ${version}/m68k/local-reloc.diff \
+    ${version}/m68k/submitted-gcc34-seccomment.diff \
+    ${version}/mips/submitted-rld_map.diff \
+    ${version}/powerpc/local-powerpc8xx-dcbz.diff \
+    ${version}/sh4/local-fpscr_values.diff \
+    ${version}/all/local-alias-et_EE.diff \
+    ${version}/all/local-remove-manual.diff \
+    ${version}/all/local-ru_RU.diff \
+    ${version}/all/local-ldd.diff \
+    ${version}/any/local-asserth-decls.diff \
+    ${version}/any/local-fhs-linux-paths.diff \
+    ${version}/any/local-fhs-nscd.diff \
+    ${version}/any/local-ld-multiarch.diff \
+    ${version}/any/local-stubs_h.diff \
+    ${version}/any/local-tcsetaddr.diff \
+    ${version}/any/local-nss-overflow.diff \
+    ${version}/any/submitted-missing-etc-hosts.diff \
+    ${version}/any/submitted-nptl-invalid-td.patch \
+    ${version}/any/local-ldconfig-multiarch.diff \
+    ${version}/any/local-disable-libnss-db.diff \
+    ${version}/any/local-revert-bz13979.diff \
+    ${version}/any/unsubmitted-ldso-machine-mismatch.diff \
+    ${version}/any/local-ldconfig-ignore-ld.so.diff \
+    ${version}/any/local-bootstrap-headers.diff \
+    ${version}/any/local-test-install.diff \
+    ${version}/any/local-cross.patch \
+    ${version}/ubuntu/local-altlocaledir.diff \
+    ${version}/ubuntu/local-disable-ld_audit.diff \
+    ${version}/ubuntu/local-disable-nscd-netgroup-caching.diff \
+    ${version}/ubuntu/localedata/en_IE-am_pm.diff \
+    ${version}/ubuntu/localedata/eo_US.diff \
+    ${version}/ubuntu/localedata/es_DO-am_pm.diff \
+    ${version}/ubuntu/localedata/sd_PK.diff \
+    ${version}/ubuntu/localedata/ug_CN@latin.diff \
+    ${version}/ubuntu/local-pldd-root.diff \
+    ${version}/ubuntu/local-fallback-to-monotonic.diff \
+    ${version}/ubuntu/submitted-broadcast-to-prevent-deadlock.diff \
+    ${version}/ubuntu/sdt-headers.patch \
+    ${version}/ubuntu/apparmor/0001-tests-gracefully-handle-AppArmor-userns-containment.patch \
+    ${version}/ubuntu/apparmor/0002-tests-handle-AppArmor-userns-mitigation.patch \
+    ${version}/ubuntu/fix-fortify-source.patch \
+    ${version}/any/CVE-2024-2961.patch \
+    ${version}/any/CVE-2024-33599.patch \
+    ${version}/any/CVE-2024-33600_1.patch \
+    ${version}/any/CVE-2024-33600_2.patch \
+    ${version}/any/CVE-2024-33601_33602.patch \
+    ${version}/any/CVE-2025-0395.patch \
+    ${version}/any/CVE-2025-5702.patch \
+    ${version}/any/CVE-2025-8058.patch \
+    ${version}/CVE-2025-15281.patch \
+    ${version}/CVE-2026-0861.patch \
+    ${version}/CVE-2026-0915.patch \
+    ${version}/CVE-2026-4046.patch \
+    ${version}/CVE-2026-5450.patch \
+    ${version}/CVE-2026-5928.patch \
+    ${version}/CVE-2026-6238-pre1.patch \
+    ${version}/CVE-2026-6238-pre2.patch \
+    ${version}/CVE-2026-6238-pre3.patch \
+    ${version}/CVE-2026-6238-pre4.patch \
+    ${version}/CVE-2026-5435.patch \
+    ${version}/CVE-2026-6238-1.patch \
+    ${version}/CVE-2026-6238-2.patch \
+    ${version}/CVE-2026-443x.patch \
+    ${version}/CVE-2026-19499.patch \
+    ${version}/CVE-2026-19542.patch \
+    ${version}/CVE-2026-6368.patch \
+    ${version}/CVE-2026-6791.patch \
+    ${version}/CVE-2026-77117-1.patch \
+    ${version}/CVE-2026-77117-2.patch \
+    ${version}/CVE-2026-80489.patch \
+    ${version}/CVE-2026-18374.patch \
+    ${version}/CVE-2026-8674.patch \
+    ${version}/CVE-2026-86805_95818-pre1.patch \
+    ${version}/CVE-2026-86805_95818-pre2.patch \
+    ${version}/CVE-2026-86805_95818.patch \
+    ${version}/CVE-2026-89092.patch \
+    ${version}/CVE-2026-97399.patch \
+    ${version}/CVE-2026-84243.patch \
+    ${version}/s390x-alignment.patch
 
 # allow opening executables with dlopen(2) :
 ## For this to work:
@@ -187,7 +222,8 @@ configure.args-append \
                 --enable-obsolete-nsl \
                 --with-pkgversion="LinuxPorts GLIBC ${version}" \
                 --disable-static-pie --enable-cet --enable-systemtap \
-                --enable-rpath
+                --enable-rpath \
+                --enable-mathvec
 if {![variant_isset werror]} {
     configure.args-append \
                 --disable-werror
@@ -232,6 +268,13 @@ if {[is_mainport]} {
 
     post-destroot {
         # ld.so does not want to have an RPATH set"
+        if {![file exists ${destroot}${thePrefix}/lib/ld-${baseversion}.so]} {
+            # ensure that the dynamic loader has a versioned name (as in glibc 2.29 and older)
+            set arch [string map {"x86_64" "x86-64"} ${build_arch}]
+            file rename ${destroot}${thePrefix}/lib/ld-${os.platform}-${arch}.so.2 \
+                ${destroot}${thePrefix}/lib/ld-${baseversion}.so
+            ln -s ld-${baseversion}.so ${destroot}${thePrefix}/lib/ld-${os.platform}-${arch}.so.2
+        }
         system "patchelf --remove-rpath ${destroot}${thePrefix}/lib/ld-${baseversion}.so"
 
         # this is provided by port:gettext-dev
@@ -241,17 +284,21 @@ if {[is_mainport]} {
         # provided by port:libiconv
         file delete ${destroot}${thePrefix}/bin/iconv
 
-        xinstall ${filespath}/debian/local/etc/ld.so.conf ${destroot}${thePrefix}/etc/
+        xinstall ${filespath}/${version}/debian/local/etc/ld.so.conf ${destroot}${thePrefix}/etc/
         reinplace "s|/etc|${thePrefix}/etc|g" ${destroot}${thePrefix}/etc/ld.so.conf
         xinstall -m 755 -d ${destroot}${thePrefix}/etc/ld.so.conf.d
-        xinstall {*}[glob ${filespath}/debian/local/etc/ld.so.conf.d/*] ${destroot}${thePrefix}/etc/ld.so.conf.d/
+        xinstall {*}[glob ${filespath}/${version}/debian/local/etc/ld.so.conf.d/*] ${destroot}${thePrefix}/etc/ld.so.conf.d/
         foreach c [glob -nocomplain /etc/ld.so.conf.d/*] {
             if {![file exists ${destroot}${thePrefix}/etc/ld.so.conf.d/[file tail ${c}]]} {
                 ln -s ${c} ${destroot}${thePrefix}/etc/ld.so.conf.d/
             }
         }
         system "echo ${thePrefix}/lib > ${destroot}${thePrefix}/etc/ld.so.conf.d/000-port:${subport}.conf"
-        file rename ${destroot}${thePrefix}/etc/ld.so.cache ${destroot}${thePrefix}/etc/ld.so.cache.stock
+        if {[file exists ${destroot}${thePrefix}/etc/ld.so.cache]} {
+            file rename ${destroot}${thePrefix}/etc/ld.so.cache ${destroot}${thePrefix}/etc/ld.so.cache.stock
+        }
+
+        file delete -force {*}[glob -nocomplain ${destroot}${thePrefix}/share/i18n/locales/*.orig]
 
         if {[variant_isset opt_libc]} {
             ln -s ${branch} ${destroot}${thePrefixVersioned}
@@ -262,11 +309,17 @@ if {[is_mainport]} {
         register_devport_standard_content ${thePrefix}
         # lib[cm].so are ASCII file "links" that should also go into the -dev port
         append_to_devport_standard_content \
-            ${thePrefix}/lib/*.map \
             ${thePrefix}/lib/*.o \
-            ${thePrefix}/lib/*/*.o \
             ${thePrefix}/lib/libc.so \
             ${thePrefix}/lib/libm.so
+        if {"[glob -nocomplain ${thePrefix}/lib/*.map]" ne ""} {
+            append_to_devport_standard_content \
+                ${thePrefix}/lib/*.map
+        }
+        if {"[glob -nocomplain ${thePrefix}/lib/*/*.o]" ne ""} {
+            append_to_devport_standard_content \
+                ${thePrefix}/lib/*/*.o
+        }
         create_devport_content_archive
         ####################
     }
