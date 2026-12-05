@@ -17,7 +17,7 @@ checksums           rmd160  18a9e8b341b95fa09c818915b153e5d21d50dc3b \
 
 name                patchelf
 categories          sysutils
-platforms           linux
+platforms           linux darwin
 maintainers         gmail.com:rjvbertin openmaintainer
 license             GPL-3
 
@@ -43,8 +43,11 @@ pre-configure {
     }
 }
 
-configure.env       LT_SYS_LIBRARY_PATH=${prefix}/lib \
+configure.env       LT_SYS_LIBRARY_PATH=${prefix}/lib
+platform linux {
+    configure.env-append \
                     LDFLAGS=-Wl,-rpath=${prefix}/lib
+}
 
 configure.args-append \
                     --enable-dependency-tracking
