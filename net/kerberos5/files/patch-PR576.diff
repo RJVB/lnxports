@@ -1,0 +1,121 @@
+From e9cb4218217e3ad8f477f495d64922555c2eb6e8 Mon Sep 17 00:00:00 2001
+From: Simo Sorce <simo@redhat.com>
+Date: Tue, 6 Dec 2016 07:51:57 -0500
+Subject: [PATCH] Add code to properly handle plugins for dlclose()
+
+dlclose() for plugins can be called in 2 cases:
+- when libgssapi_krb5.so is itself dlclose()ed, in which case the library
+destructor will fire and the freeMechList() function will go through the
+list of mechanisms and explicitly call dlclose() on each mechanism.
+- when exit() is called in a binary linking to libgssapi_krb5.so, in which
+case plugins may be dlclose()ed before the libgssapi_krb5.so destructor
+is called.
+
+In the second case the freeMechList() function will try to close the plugins
+again. On some libcs with certain linker flags used (ex. RTLD_NODELETE) this
+may cause an assert() to be thrown.
+
+To avoid calling dlclose() twice we introduce a destroyer hook, which should
+be called by plugins when their destroyer is called (this implicitly requires
+plugins to implement a destroyer).
+When the destroyer hook is called by a plugin a no_close flag is set so no
+further attempts to dlclose() the plugin are made.
+
+If a plugin does not provide a function to register the hook, we assume we
+can't properly handle dlclose() on these plugins and prevent any dlclose()
+from happening. This may cause some leaks when libgssapi_krb5.so is explicitly
+dlclose()ed, but that is the lesser evil.
+
+Signed-off-by: Simo Sorce <simo@redhat.com>
+===
+ src/lib/gssapi/mechglue/g_initialize.c | 36 +++++++++++++++++++++++---
+ src/lib/gssapi/mechglue/mglueP.h       |  1 +
+ 2 files changed, 34 insertions(+), 3 deletions(-)
+
+diff --git lib/gssapi/mechglue/g_initialize.c lib/gssapi/mechglue/g_initialize.c
+index 9197666e107..10ba7ca9b6d 100644
+--- lib/gssapi/mechglue/g_initialize.c
++++ lib/gssapi/mechglue/g_initialize.c
+@@ -57,6 +57,7 @@
+ 
+ #define MECH_SYM "gss_mech_initialize"
+ #define MECH_INTERPOSER_SYM "gss_mech_interposer"
++#define MECH_DESTROY_HOOK "gss_mech_destroy_hook"
+ 
+ #ifndef MECH_CONF
+ #define	MECH_CONF "/etc/gss/mech"
+@@ -537,6 +538,35 @@ initMechList(void)
+ 	}
+ }
+ 
++static void
++gssint_plugin_destroyer_hook(void *ptr)
++{
++	/* neutralize dl_handle, so we do not call dlclose() twice */
++	gss_mech_info mechinfo = (gss_mech_info)ptr;
++	mechinfo->dl_handle_no_close = 1;
++}
++
++static void
++gssint_set_mechinfo_handle(gss_mech_info mechinfo, void *handle)
++{
++	struct errinfo errinfo;
++	void (*sym)();
++
++	mechinfo->dl_handle = handle;
++
++	/*
++	 * Register a destructor hook, if it fails unset mark handle as
++	 * no_close so we do not try to double close the handle (which may
++	 * cause an assert to be thrown in glibc
++	 */
++	if (krb5int_get_plugin_func(handle, MECH_DESTROY_HOOK,
++				    (void (**)())&sym, &errinfo) == 0) {
++		(*sym)(gssint_plugin_destroyer_hook, mechinfo);
++	} else {
++		mechinfo->dl_handle_no_close = 1;
++	}
++}
++
+ static void
+ releaseMechInfo(gss_mech_info *pCf)
+ {
+@@ -562,7 +592,7 @@ releaseMechInfo(gss_mech_info *pCf)
+ 		generic_gss_release_oid(&minor_status, &cf->mech_type);
+ 	if (cf->freeMech)
+ 		zapfree(cf->mech, sizeof(*cf->mech));
+-	if (cf->dl_handle != NULL)
++	if (cf->dl_handle != NULL && cf->dl_handle_no_close == 0)
+ 		krb5int_close_plugin(cf->dl_handle);
+ 	if (cf->int_mech_type != GSS_C_NO_OID)
+ 		generic_gss_release_oid(&minor_status, &cf->int_mech_type);
+@@ -955,7 +985,7 @@ loadInterMech(gss_mech_info minfo)
+ 	}
+ 	(void)gss_release_oid_set(&min, &list);
+ 
+-	minfo->dl_handle = dl;
++	gssint_set_mechinfo_handle(minfo, dl);
+ 	dl = NULL;
+ 
+ cleanup:
+@@ -1188,7 +1218,7 @@ gssint_get_mechanism(gss_const_OID oid)
+ 		return ((gss_mechanism)NULL);
+ 	}
+ 
+-	aMech->dl_handle = dl;
++	gssint_set_mechinfo_handle(aMech, dl);
+ 
+ 	k5_mutex_unlock(&g_mechListLock);
+ 	return (aMech->mech);
+diff --git lib/gssapi/mechglue/mglueP.h lib/gssapi/mechglue/mglueP.h
+index 2b5145e079f..43e64fc87fa 100644
+--- lib/gssapi/mechglue/mglueP.h
++++ lib/gssapi/mechglue/mglueP.h
+@@ -717,6 +717,7 @@ typedef struct gss_mech_config {
+ 	char *mechNameStr;		/* mechanism string name */
+ 	char *optionStr;		/* optional mech parameters */
+ 	void *dl_handle;		/* RTLD object handle for the mech */
++	int dl_handle_no_close;		/* whether to close on exit */
+ 	gss_OID mech_type;		/* mechanism oid */
+ 	gss_mechanism mech;		/* mechanism initialization struct */
+  	int priority;			/* mechanism preference order */

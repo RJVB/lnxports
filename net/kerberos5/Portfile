@@ -3,13 +3,13 @@
 PortSystem                  1.0
 PortGroup                   LTO 1.0
 PortGroup                   openssl 1.0
+PortGroup                   save_configure_cmd 1.0
 
 name                        kerberos5
-version                     1.20.1
-revision                    0
-checksums                   rmd160  fc9dcb34199c566bc650876266cb06cbef5315cc \
-                            sha256  704aed49b19eb5a7178b34b2873620ec299db08752d6a8574f95d41879ab8851
-#                             size    8661660
+version                     1.22.3
+checksums                   rmd160  732fc26784418c7d4121d0474d9fbb0361b02692 \
+                            sha256  fe90af8441ad9fa9b064b8e53077cefb782a96f8a68276b031dc54af1789ff0b
+#                             size    8758584
 
 set branch                  [join [lrange [split ${version} .] 0 1] .]
 conflicts                   fbopenssl
@@ -32,8 +32,7 @@ master_sites                ${homepage}dist/krb5/${branch}/
 distname                    krb5-${version}
 
 depends_build               port:gettext \
-                            port:pkgconfig \
-                            port:python27
+                            path:bin/pkg-config:pkgconfig
 platform linux {
     depends_build-append    port:gettext-dev \
                             port:ncurses-dev
@@ -44,14 +43,24 @@ depends_lib                 port:gettext-runtime \
                             port:libcomerr \
                             port:libedit \
                             port:lmdb \
-                            port:ncurses 
+                            port:ncurses \
+                            path:lib/libssl.dylib:openssl
 
 worksrcdir                  ${worksrcdir}/src
 
 patchfiles                  patch-util__verto__Makefile.in-use-nonzero-compat-version.diff \
                             patch-config__shlib.conf-do-not-pass-dylib-file-ldflags.diff \
                             patch-lib_rpc_Makefile.in-explicitly-link-krb5support.diff \
-                            no-Werror.patch
+                            autoconf-2.73.patch \
+                            no-Werror.patch \
+                            udppktinfo.c.patch
+
+platform linux {
+    variant old_glibc description {attempt to prevent some at-program-exit issues that can occur with hosts using an older glibc} {
+        # see https://github.com/krb5/krb5/pull/576
+        patchfiles-append   patch-PR576.diff
+    }
+}
 
 pre-configure {
     if {![file exists ${worksrcpath}/config.log]} {
@@ -64,7 +73,7 @@ configure.checks.implicit_function_declaration.whitelist-append strchr
 # remove ${prefix}/lib from configure.ldflags to allow linking against its own libs first
 # adding ${worksrcpath}/lib is not necessary and pollutes krb5-config --libs and pkg-config files
 configure.ldflags-delete    -L${prefix}/lib
-configure.python            ${prefix}/bin/python2.7
+configure.python            false
 configure.args              --mandir=${prefix}/share/man \
                             --with-system-et \
                             --without-system-db \
