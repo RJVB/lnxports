@@ -25,6 +25,8 @@ checksums           rmd160  65f582840976ea10b4eb416b989ab28f7166b64f \
                     sha256  12a9163e11e9349447cfd31fa6222dbcf86c16dfa529e1db47e383c5bc39e520
 #                     size    464527
 
+patchfiles-append   patch-mac-hid_c.diff
+
 use_autoreconf yes
 pre-configure {
     use_autoreconf [expr ![file exists ${worksrcpath}/config.log]]

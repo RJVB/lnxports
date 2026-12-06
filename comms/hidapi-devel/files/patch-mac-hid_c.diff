@@ -1,0 +1,25 @@
+diff --git mac/orig.hid.c mac/hid.c
+index 4eb683c..5e2edc3 100644
+--- mac/orig.hid.c
++++ mac/hid.c
+@@ -42,6 +42,20 @@
+ #include "hidapi_darwin.h"
+ #include "../src/core/hidapi_input_ring.h"
+ 
++#ifndef kIOHIDTransportUSBValue
++#define kIOHIDTransportUSBValue "USB"
++#endif
++#ifndef kIOHIDTransportBluetoothValue
++#define kIOHIDTransportBluetoothValue "Bluetooth"
++#endif
++#ifndef kIOHIDTransportI2CValue
++#define kIOHIDTransportI2CValue "I2C"
++#endif
++#ifndef kIOHIDTransportSPIValue
++#define kIOHIDTransportSPIValue "SPI"
++#endif
++
++
+ /* Barrier implementation because Mac OSX doesn't have pthread_barrier.
+    It also doesn't have clock_gettime(). So much for POSIX and SUSv2.
+    This implementation came from Brent Priddy and was posted on
