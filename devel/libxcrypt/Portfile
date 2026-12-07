@@ -19,7 +19,7 @@ platforms           linux darwin
 maintainers         gmail.com:rjvbertin openmaintainer
 license             LGPL-2.1
 
-description         Extended crypt library for descrypt, md5crypt, bcrypt, and others
+description         Extended crypt library for descrypt, md5crypt, bcrypt, and others.
 
 long_description    libxcrypt is a modern library for one-way hashing of passwords. \
                     It supports a wide variety of both modern and historical hashing methods: \
@@ -49,24 +49,71 @@ configure.args-append \
                     --disable-werror \
                     --disable-static
 
-variant libbsd description {link in libbsd (e.g. on Linux with a libc without explicit_bzero()} {
-    depends_lib-append \
+if {${subport} eq ${name}} {
+    variant libbsd description {link in libbsd (e.g. for running the tests on Linux with a libc without explicit_bzero()} {
+        depends_lib-append \
                     port:libbsd
-    configure.env-append \
+        configure.env-append \
                     "LIBS=-Wl,-L${prefix}/lib -lbsd"
+    }
 }
 
-# variant glibc description {test} {
-#     configure.cflags-append \
-#                     -isystem/opt/glibc/2/include
-#     configure.ldflags-prepend \
-#                     -v -Wl,-rpath=/opt/glibc/2/lib \
-#                     -dynamic-linker /opt/glibc/2/lib/ld-linux-x86-64.so.2 \
-#                     -Wl,--dynamic-linker=/opt/glibc/2/lib/ld-linux-x86-64.so.2 \
-#                     -Wl,/opt/glibc/2/lib/libc.so.6
-#     configure.args-append \
-#                     --disable-symvers
-# }
+###########################################################################
+## a subport for restoring libcrypt to glibc - only on Linux!
+###########################################################################
+platform linux {
+    PortGroup       devport 1.0
+    mainport_name   "libcrypt-glibc"
+
+    subport ${mainport_name} {}
+
+    create_devport port:${mainport_name}
+
+    if {${subport} ne "${name}"} {
+        platforms   linux
+        description-append \
+                    For port:glibc+opt_libc
+        long_description-append \n\
+                    This port builds against and installs alongside port:glibc+opt_libc!
+
+        if {[is_mainport]} {
+            PortGroup   active_variants 1.1
+            depends_lib-append \
+                    port:glibc
+            require_active_variants \
+                    glibc opt_libc
+            require_active_variants \
+                    glibc-dev opt_libc
+
+            set thePrefix \
+                    /opt/glibc/2
+            configure.pre_args-replace \
+                    --prefix=${prefix} \
+                    --prefix=${thePrefix}
+            configure.cflags-prepend \
+                    -isystem/opt/glibc/2/include
+            ## all of these are needed!
+            configure.ldflags-prepend \
+                    -Wl,-rpath=/opt/glibc/2/lib \
+                    -dynamic-linker /opt/glibc/2/lib/ld-linux-x86-64.so.2 \
+                    -Wl,--dynamic-linker=/opt/glibc/2/lib/ld-linux-x86-64.so.2 \
+                    -Wl,/opt/glibc/2/lib/libc.so.6
+            configure.args-append \
+                    --disable-symvers
+
+            destroot.violate_mtree yes
+
+            post-destroot {
+                ####################
+                register_devport_standard_content ${thePrefix}
+                create_devport_content_archive
+                ####################
+            }
+        } else {
+            destroot.violate_mtree yes
+        }
+    }
+}
 
 test.run            yes
 test.target         check
