@@ -1,0 +1,73 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github 1.0
+PortGroup           LTO 1.0
+PortGroup           save_configure_cmd 1.0
+
+github.setup        besser82 libxcrypt 174c24d6e87aeae631bc0a7bb1ba983cf8def4de
+version             4.5.2.7
+# fetch.type          git
+# distname            ${name}-git
+
+checksums           rmd160  3274e30e9e75975b7c2911f99dbaa7d0967b7c4c \
+                    sha256  5cf2d952034a4e379c17e7fc97794b26eb12ce1113a88959d92b179cb2045310
+
+name                libxcrypt
+categories          devel
+platforms           linux darwin
+maintainers         gmail.com:rjvbertin openmaintainer
+license             LGPL-2.1
+
+description         Extended crypt library for descrypt, md5crypt, bcrypt, and others
+
+long_description    libxcrypt is a modern library for one-way hashing of passwords. \
+                    It supports a wide variety of both modern and historical hashing methods: \
+                    yescrypt, gost-yescrypt, sm3-yescrypt, scrypt, bcrypt, sha512crypt, \
+                    sha256crypt, sm3crypt, md5crypt, SunMD5, sha1crypt, NT, bsdicrypt, \
+                    bigcrypt, and descrypt. It provides the traditional Unix crypt and crypt_r \
+                    interfaces, as well as a set of extended interfaces pioneered by Openwall \
+                    Linux, crypt_rn, crypt_ra, crypt_gensalt, crypt_gensalt_rn, and crypt_gensalt_ra.
+
+depends_build       port:autoconf \
+                    port:automake \
+                    port:libtool \
+                    path:bin/pkg-config:pkgconfig
+
+patch.pre_args      -Np1
+
+pre-configure {
+    if {![file exists ${worksrcpath}/configure]} {
+        xinstall -m 644 ${prefix}/share/libtool/build-aux/ltmain.sh \
+            ${worksrcpath}/build-aux/m4-autogen/
+        system -W ${worksrcpath} "./autogen.sh"
+    }
+}
+
+configure.args-append \
+                    --enable-dependency-tracking \
+                    --disable-werror \
+                    --disable-static
+
+variant libbsd description {link in libbsd (e.g. on Linux with a libc without explicit_bzero()} {
+    depends_lib-append \
+                    port:libbsd
+    configure.env-append \
+                    "LIBS=-Wl,-L${prefix}/lib -lbsd"
+}
+
+# variant glibc description {test} {
+#     configure.cflags-append \
+#                     -isystem/opt/glibc/2/include
+#     configure.ldflags-prepend \
+#                     -v -Wl,-rpath=/opt/glibc/2/lib \
+#                     -dynamic-linker /opt/glibc/2/lib/ld-linux-x86-64.so.2 \
+#                     -Wl,--dynamic-linker=/opt/glibc/2/lib/ld-linux-x86-64.so.2 \
+#                     -Wl,/opt/glibc/2/lib/libc.so.6
+#     configure.args-append \
+#                     --disable-symvers
+# }
+
+test.run            yes
+test.target         check
+test.post_args-append -j${build.jobs}
