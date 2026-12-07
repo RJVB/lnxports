@@ -1,0 +1,66 @@
+diff --git b/lib/orig.libcrypt.map.in a/lib/libcrypt.map.in
+index 3f8bb18..1871718 100644
+--- b/lib/orig.libcrypt.map.in
++++ a/lib/libcrypt.map.in
+@@ -19,6 +19,7 @@ crypt_gensalt_ra	XCRYPT_2.0	GLIBC_2.0:owl:suse	GLIBC_2.2.2:alt     OW_CRYPT_1.0:
+ # Actively supported interfaces from libxcrypt.
+ crypt_checksalt		XCRYPT_4.3
+ crypt_preferred_method	XCRYPT_4.4
++_crypt_explicit_bzero	XCRYPT_2.0
+ 
+ # Interfaces for code compatibility with libxcrypt v3.1.1 and earlier.
+ # No longer available to new binaries.  Include in version-script, only
+diff --git b/lib/orig.crypt-port.h a/lib/crypt-port.h
+index 23c7efa..f53947b 100644
+--- b/lib/orig.crypt-port.h
++++ a/lib/crypt-port.h
+@@ -174,8 +174,38 @@ typedef union
+ /* activate our fallback implementation */
+ #undef INCLUDE_explicit_bzero
+ #define INCLUDE_explicit_bzero 1
++#if __GNUC_PREREQ (10, 0)
++/* Designates a 1-based positional argument ref-index of pointer type
++   that can be used to access size-index elements of the pointed-to
++   array according to access mode, or at least one element when
++   size-index is not provided:
++     access (access-mode, <ref-index> [, <size-index>])  */
++#  define __attr_access(x) __attribute__ ((__access__ x))
++/* For _FORTIFY_SOURCE == 3 we use __builtin_dynamic_object_size, which may
++   use the access attribute to get object sizes from function definition
++   arguments, so we can't use them on functions we fortify.  Drop the object
++   size hints for such functions.  */
++#  if __USE_FORTIFY_LEVEL == 3
++#    define __fortified_attr_access(a, o, s) __attribute__ ((__access__ (a, o)))
++#  else
++#    define __fortified_attr_access(a, o, s) __attr_access ((a, o, s))
++#  endif
++#  if __GNUC_PREREQ (11, 0)
++#    define __attr_access_none(argno) __attribute__ ((__access__ (__none__, argno)))
++#  else
++#    define __attr_access_none(argno)
++#  endif
++#else
++#  define __fortified_attr_access(a, o, s)
++#  define __attr_access(x)
++#  define __attr_access_none(argno)
++#endif
++
++
+ #define explicit_bzero _crypt_explicit_bzero
+-extern void explicit_bzero (void *, size_t);
++extern void explicit_bzero (void *, size_t) __THROW __nonnull ((1))
++    __fortified_attr_access (__write_only__, 1, 2)
++    __attribute__((visibility("default")));
+ #endif
+ 
+ /* Provide a safe way to copy strings with the guarantee src,
+diff --git b/lib/orig.util-xbzero.c a/lib/util-xbzero.c
+index 39687fa..cfd63f7 100644
+--- b/lib/orig.util-xbzero.c
++++ a/lib/util-xbzero.c
+@@ -40,4 +40,5 @@ explicit_bzero (void *s, size_t len)
+   s = memset (s, 0, len);
+   asm volatile ("" : : "g" (s) : "memory");
+ }
++SYMVER__crypt_explicit_bzero;
+ #endif

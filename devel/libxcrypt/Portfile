@@ -7,6 +7,9 @@ PortGroup           save_configure_cmd 1.0
 
 github.setup        besser82 libxcrypt 174c24d6e87aeae631bc0a7bb1ba983cf8def4de
 version             4.5.2.7
+platform linux {
+    revision        1
+}
 # fetch.type          git
 # distname            ${name}-git
 
@@ -49,13 +52,12 @@ configure.args-append \
                     --disable-werror \
                     --disable-static
 
-if {${subport} eq ${name}} {
-    variant libbsd description {link in libbsd (e.g. for running the tests on Linux with a libc without explicit_bzero()} {
-        depends_lib-append \
-                    port:libbsd
-        configure.env-append \
-                    "LIBS=-Wl,-L${prefix}/lib -lbsd"
-    }
+if {${subport} eq ${name} && ${os.platform} eq "linux"} {
+    # export the _crypt_explicit_bzero() function that provided the functionality on
+    # systems with a  glibc < 2.25 . This is only required for running the tests
+    # but shouldn't have any implications.
+    patchfiles-append \
+                    patch-export-crypt_explicit_bzero.diff
 }
 
 ###########################################################################
