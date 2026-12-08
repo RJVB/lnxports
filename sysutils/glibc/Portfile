@@ -247,6 +247,10 @@ A dedicated copy of the `ldd` utility has been installed as ${prefix}/bin/gldd a
 can be used to check if an application is likely to run against this libc version:
 > ${prefix}/bin/gldd -r /path/to/someApplication
 (best do this before changing the interpreter, of course).
+
+Normally, the English locale database will have been compiled. You'll have to do the same kind
+of activation yourself for other locales you'll want to use, via
+> ${thePrefix}/share/locales/install-language-pack <language-code>
 "
     }
     configure.ldflags-delete -Wl,--enable-new-dtags
@@ -305,6 +309,18 @@ if {[is_mainport]} {
             ln -s ${thePrefix}/bin/ldd ${destroot}${prefix}/bin/gldd
         }
 
+        ## locale stuff
+        xinstall -m 644 ${filespath}/SUPPORTED ${destroot}${thePrefix}/share/i18n/locales/
+        xinstall -m 755 -d ${destroot}${thePrefix}/share/locales
+        xinstall -m 755 ${filespath}/scripts/install-language-pack \
+                        ${filespath}/scripts/remove-language-pack \
+                        ${destroot}${thePrefix}/share/locales/
+        xinstall -m 755 ${filespath}/scripts/locale-gen ${destroot}${thePrefix}/sbin/
+        reinplace "s|@PREFIX@|${thePrefix}|g" \
+                        ${destroot}${thePrefix}/share/locales/install-language-pack \
+                        ${destroot}${thePrefix}/share/locales/remove-language-pack \
+                        ${destroot}${thePrefix}/sbin/locale-gen
+
         ####################
         register_devport_standard_content ${thePrefix}
         # lib[cm].so are ASCII file "links" that should also go into the -dev port
@@ -334,6 +350,24 @@ if {[is_mainport]} {
                 ui_msg "   and then activate port:glibc@${version}_${revision} manually"
                 ui_warn "NB2: you will also need to install or \"archive\" port:glibc-dev manually!"
             }
+
+            proc cln {src dest} {
+                if {![file exists ${dest}/[file tail ${src}]]} {
+                    ui_msg "## symlinking ${src}"
+                    ln -s ${src} ${dest}
+                }
+            }
+
+            if {[file exists /etc/locale.alias]} {
+                cln /etc/locale.alias ${thePrefix}/etc/
+            }
+            if {[file exists /etc/timezone]} {
+                cln /etc/timezone ${thePrefix}/etc/
+            }
+            if {[file exists /etc/localtime]} {
+                cln /etc/localtime ${thePrefix}/etc/
+            }
+            system -W ${thePrefix}/share/locales "./install-language-pack en"
         }
     }
 
