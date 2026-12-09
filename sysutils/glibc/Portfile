@@ -5,6 +5,7 @@ PortGroup       conflicts_build 1.0
 PortGroup       LTO 1.0
 PortGroup       save_configure_cmd 1.0
 PortGroup       locale_select 1.0
+PortGroup       python-required 1.0
 
 name            glibc
 set baseversion 2.39
@@ -264,9 +265,16 @@ create_devport port:${name}
 
 if {[is_mainport]} {
 
+    # python 3.4 is supposed to be new enough, but lets require something newer.
+    # 3.11 is the latest version known to work.
+    set python.bin [find_new_enough_python3 9 11]
+    configure.env-append \
+                "PYTHON_PROG=${python.bin}"
+
     depends_build-append \
                 port:gmake-4.2 \
-                port:patchelf
+                port:patchelf \
+                port:python${py_ver_nodot}
     conflicts_build-append \
                 gettext-dev
 
@@ -363,6 +371,9 @@ if {[is_mainport]} {
             }
             if {[file exists /etc/timezone]} {
                 cln /etc/timezone ${thePrefix}/etc/
+            }
+            if {[file exists /usr/share/zoneinfo]} {
+                cln /usr/share/zoneinfo ${thePrefix}/share
             }
             if {[file exists /etc/localtime]} {
                 cln /etc/localtime ${thePrefix}/etc/
