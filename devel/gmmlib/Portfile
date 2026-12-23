@@ -6,13 +6,17 @@ PortGroup           cmake 1.1
 PortGroup           LTO 1.0
 PortGroup           save_configure_cmd 1.0
 
-github.setup        intel gmmlib 0246660b2ade17afc1c9c4c510368fa649ca809f
-version             12.10.0
+github.setup        intel gmmlib 9bb7b2c24ce5b1fce3c92c6f8de7e8cf8d8ae9a1
+## git tags follow intel-gmmlib-<x>.<y>.<z>
+## where x = GMMLIB_API_MAJOR_VERSION + 10
+version             12.11.0.3
+fetch.type          git
+distname            ${name}-git
 
-checksums           rmd160  a5b7bd144397a82db9b3c7993ee56ff444eeb28a \
-                    sha256  565ec58aec35d19aff3a89aa040e48814c19f69a3905f0306da00881827c5b53
-#                    size    887910
-
+# checksums           rmd160  a5b7bd144397a82db9b3c7993ee56ff444eeb28a \
+#                     sha256  565ec58aec35d19aff3a89aa040e48814c19f69a3905f0306da00881827c5b53
+# #                    size    887910
+# 
 categories          devel
 platforms           linux
 maintainers         gmail.com:rjvbertin
