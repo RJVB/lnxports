@@ -2,17 +2,18 @@
 
 PortSystem          1.0
 PortGroup           meson 1.0
+PortGroup           gobject_introspection 1.0
 PortGroup           LTO 1.0
 PortGroup           locale_select 1.0
 
 name                atk
 epoch               3
-version             2.36.0 ; revision 2
+version             2.38.0 ; revision 2
 set branch          [join [lrange [split ${version} .] 0 1] .]
 categories          devel
 license             LGPL
 maintainers         nomaintainer
-platforms           darwin
+platforms           linux darwin
 
 description         GNOME accessibility toolkit
 
@@ -21,23 +22,20 @@ long_description    ATK is the GNOME Accessibility ToolKit
 homepage            http://projects.gnome.org/accessibility/
 master_sites        gnome:sources/${name}/${branch}/
 
-checksums           rmd160  caaf7f5b2b1dbf1a0d685906e412d8431a6591a6 \
-                    sha256  fb76247e369402be23f1f5c65d38a9639c1164d934e40f6a9cf3c9e96b652788 \
-                    size    299100
+checksums           rmd160  43ddb754d6ec43e69365fa14856959eebd65df15 \
+                    sha256  ac4de2a4ef4bd5665052952fe169657e65e895c5057dffb3c2a810f6191a0c36
+#                     size    303952
 
 use_xz              yes
 
 depends_build-append \
-                    port:pkgconfig
-
-depends_build-append \
-                    port:gettext-dev
+                    port:pkgconfig \
+                    port:gettext
 
 depends_lib         path:lib/pkgconfig/glib-2.0.pc:glib2 \
-                    port:gettext \
-                    port:gobject-introspection \
-                    port:libiconv
+                    port:gettext-runtime
 
+gobject_introspection   yes
 configure.args      -Ddocs=false
 
 # gobject-introspection uses g-ir-scanner, which uses $CC from env
@@ -47,19 +45,23 @@ if {${universal_possible} && [variant_isset universal]} {
         lappend merger_destroot_env(${arch})  "CC=${configure.cc} -arch ${arch}"
     }
 } else {
-    build.env-append       "CC=${configure.cc} ${configure.cc_archflags}"
-    destroot.env-append    "CC=${configure.cc} ${configure.cc_archflags}"
+    build.env-append        "CC=${configure.cc} ${configure.cc_archflags}"
+    destroot.env-append     "CC=${configure.cc} ${configure.cc_archflags}"
+}
+
+pre-configure {
+    configure.args-replace  -Dintrospection=enabled -Dintrospection=true
 }
 
 platform darwin 8 {
     # meson on Tiger cannot use rpaths, so we workaround with this to find dylib
-    destroot.env-append    "DYLD_LIBRARY_PATH=${build_dir}/${name}"
+    destroot.env-append     "DYLD_LIBRARY_PATH=${build_dir}/${name}"
 }
 
 platform linux {
     configure.ldflags-append -lintl
 }
 
-meson.save_configure_cmd "install log"
+build.pre_args-append -k 0
 
 livecheck.type      gnome
